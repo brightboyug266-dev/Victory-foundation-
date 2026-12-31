@@ -1,0 +1,524 @@
+{
+  "entities": {
+    "Admin": {
+      "title": "Admin",
+      "description": "Authorized Victory Foundation administrator allowlist record.",
+      "type": "object",
+      "properties": {
+        "email": {
+          "type": "string",
+          "format": "email",
+          "minLength": 5,
+          "maxLength": 120,
+          "pattern": "^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$"
+        },
+        "role": {
+          "type": "string",
+          "enum": ["admin"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["email", "role", "createdAt"]
+    },
+    "Scholar": {
+      "title": "Scholar",
+      "description": "Anonymized public school-fee and orphan care case with zero minor PII.",
+      "type": "object",
+      "properties": {
+        "caseCode": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 24,
+          "pattern": "^VF-[A-Z0-9-]+$"
+        },
+        "firstName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "age": {
+          "type": "number"
+        },
+        "gradeLevel": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 40
+        },
+        "category": {
+          "type": "string",
+          "enum": ["Primary School", "Secondary School", "Vocational", "Supplies & Care"]
+        },
+        "district": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 60
+        },
+        "termLabel": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 40
+        },
+        "tuitionGoal": {
+          "type": "number"
+        },
+        "raisedAmount": {
+          "type": "number"
+        },
+        "summary": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 600
+        },
+        "needs": {
+          "type": "array"
+        },
+        "status": {
+          "type": "string",
+          "enum": ["open", "partially_funded", "funded"]
+        },
+        "urgency": {
+          "type": "string",
+          "enum": ["normal", "priority"]
+        },
+        "createdBy": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "caseCode",
+        "firstName",
+        "age",
+        "gradeLevel",
+        "category",
+        "district",
+        "termLabel",
+        "tuitionGoal",
+        "raisedAmount",
+        "summary",
+        "needs",
+        "status",
+        "urgency",
+        "createdBy",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Donation": {
+      "title": "Donation",
+      "description": "Donor pledge or confirmed contribution record containing donor contact details.",
+      "type": "object",
+      "properties": {
+        "referenceCode": {
+          "type": "string",
+          "minLength": 6,
+          "maxLength": 32,
+          "pattern": "^VFD-[A-Z0-9-]+$"
+        },
+        "donorUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "donorName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "donorEmail": {
+          "type": "string",
+          "format": "email",
+          "minLength": 5,
+          "maxLength": 120,
+          "pattern": "^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$"
+        },
+        "amount": {
+          "type": "number"
+        },
+        "frequency": {
+          "type": "string",
+          "enum": ["one_time", "monthly"]
+        },
+        "fund": {
+          "type": "string",
+          "enum": ["scholar_fees", "orphan_care", "meals_books", "emergency_relief"]
+        },
+        "paymentMethod": {
+          "type": "string",
+          "enum": ["bank_transfer", "mobile_money", "direct_school_bursar", "pledge_invoice"]
+        },
+        "scholarId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "scholarLabel": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "dedicationNote": {
+          "type": "string",
+          "maxLength": 400
+        },
+        "status": {
+          "type": "string",
+          "enum": ["pledged", "confirmed", "disbursed"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "referenceCode",
+        "donorUid",
+        "donorName",
+        "donorEmail",
+        "amount",
+        "frequency",
+        "fund",
+        "paymentMethod",
+        "scholarId",
+        "scholarLabel",
+        "dedicationNote",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Volunteer": {
+      "title": "Volunteer",
+      "description": "Volunteer sign-up application containing applicant contact information.",
+      "type": "object",
+      "properties": {
+        "applicantUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "fullName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "minLength": 5,
+          "maxLength": 120,
+          "pattern": "^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$"
+        },
+        "phone": {
+          "type": "string",
+          "minLength": 6,
+          "maxLength": 30
+        },
+        "location": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "skillsArea": {
+          "type": "string",
+          "enum": ["Tutoring & Teaching", "Medical & Wellness", "Fundraising & Outreach", "Mentorship & Home Visits", "Logistics & Supplies"]
+        },
+        "availability": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 60
+        },
+        "message": {
+          "type": "string",
+          "maxLength": 600
+        },
+        "status": {
+          "type": "string",
+          "enum": ["new", "contacted", "active", "archived"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "applicantUid",
+        "fullName",
+        "email",
+        "phone",
+        "location",
+        "skillsArea",
+        "availability",
+        "message",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "AidRequest": {
+      "title": "AidRequest",
+      "description": "Private referral submitted by a teacher, guardian, or community leader requesting school fees or orphan care.",
+      "type": "object",
+      "properties": {
+        "submittedByUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "submitterName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "submitterEmail": {
+          "type": "string",
+          "format": "email",
+          "minLength": 5,
+          "maxLength": 120,
+          "pattern": "^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$"
+        },
+        "submitterPhone": {
+          "type": "string",
+          "minLength": 6,
+          "maxLength": 30
+        },
+        "relationship": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 50
+        },
+        "childFirstName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 50
+        },
+        "childAge": {
+          "type": "number"
+        },
+        "gradeLevel": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 40
+        },
+        "schoolName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "district": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 60
+        },
+        "estimatedFee": {
+          "type": "number"
+        },
+        "category": {
+          "type": "string",
+          "enum": ["Primary School", "Secondary School", "Vocational", "Supplies & Care"]
+        },
+        "urgency": {
+          "type": "string",
+          "enum": ["normal", "priority"]
+        },
+        "story": {
+          "type": "string",
+          "minLength": 15,
+          "maxLength": 1000
+        },
+        "status": {
+          "type": "string",
+          "enum": ["pending", "under_review", "approved", "declined"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "submittedByUid",
+        "submitterName",
+        "submitterEmail",
+        "submitterPhone",
+        "relationship",
+        "childFirstName",
+        "childAge",
+        "gradeLevel",
+        "schoolName",
+        "district",
+        "estimatedFee",
+        "category",
+        "urgency",
+        "story",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ImpactUpdate": {
+      "title": "ImpactUpdate",
+      "description": "Published field dispatch and quarterly transparency update.",
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 120
+        },
+        "category": {
+          "type": "string",
+          "enum": ["School Fees", "Orphan Care", "Meals & Books", "Foundation Report"]
+        },
+        "dateLabel": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 40
+        },
+        "summary": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 800
+        },
+        "status": {
+          "type": "string",
+          "enum": ["published", "draft"]
+        },
+        "createdBy": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "title",
+        "category",
+        "dateLabel",
+        "summary",
+        "status",
+        "createdBy",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "FoundationMetrics": {
+      "title": "FoundationMetrics",
+      "description": "Aggregate public impact counters maintained by foundation administrators.",
+      "type": "object",
+      "properties": {
+        "childrenSupported": {
+          "type": "number"
+        },
+        "termsFunded": {
+          "type": "number"
+        },
+        "monthlyMeals": {
+          "type": "number"
+        },
+        "activeSchools": {
+          "type": "number"
+        },
+        "totalConfirmedUsd": {
+          "type": "number"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "childrenSupported",
+        "termsFunded",
+        "monthlyMeals",
+        "activeSchools",
+        "totalConfirmedUsd",
+        "updatedAt"
+      ]
+    },
+    "MobileMoneyConfig": {
+      "title": "MobileMoneyConfig",
+      "description": "Publicly readable direct Mobile Money receiving accounts configured by foundation admins.",
+      "type": "object",
+      "properties": {
+        "enabled": {
+          "type": "boolean"
+        },
+        "accounts": {
+          "type": "array"
+        },
+        "defaultNote": {
+          "type": "string",
+          "maxLength": 400
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["enabled", "accounts", "defaultNote", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/admins/{uid}": {
+      "schema": { "$ref": "#/entities/Admin" },
+      "description": "Administrator allowlist for RBAC verification."
+    },
+    "/scholars/{scholarId}": {
+      "schema": { "$ref": "#/entities/Scholar" },
+      "description": "Publicly readable, non-PII school-fee and orphan sponsorship cases."
+    },
+    "/donations/{donationId}": {
+      "schema": { "$ref": "#/entities/Donation" },
+      "description": "Private donor pledges and confirmed gifts; readable by donor owner and admins."
+    },
+    "/volunteers/{volunteerId}": {
+      "schema": { "$ref": "#/entities/Volunteer" },
+      "description": "Private volunteer applications; readable by applicant owner and admins."
+    },
+    "/aidRequests/{requestId}": {
+      "schema": { "$ref": "#/entities/AidRequest" },
+      "description": "Private referrals requesting school fees or orphan care; readable by submitter and admins."
+    },
+    "/impactUpdates/{updateId}": {
+      "schema": { "$ref": "#/entities/ImpactUpdate" },
+      "description": "Public field reports when status is published; draft reports restricted to admins."
+    },
+    "/foundationConfig/metrics": {
+      "schema": { "$ref": "#/entities/FoundationMetrics" },
+      "description": "Single public summary metrics document maintained by admins."
+    },
+    "/foundationConfig/mobileMoney": {
+      "schema": { "$ref": "#/entities/MobileMoneyConfig" },
+      "description": "Single public configuration document storing direct Mobile Money receiving details set by admins."
+    }
+  }
+}

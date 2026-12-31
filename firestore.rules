@@ -1,0 +1,362 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // 1. Global Safety Net (Default Deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // 2. Global Hardened Primitives
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isBootstrapFounder() {
+      return isVerifiedUser() && request.auth.token.email == 'brightboyug266@gmail.com';
+    }
+
+    function isAdmin() {
+      return isBootstrapFounder() || (
+        isVerifiedUser() &&
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isEmailString(val) {
+      return val is string && val.size() >= 5 && val.size() <= 120 && val.matches('^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$');
+    }
+
+    function isBoundedString(val, minLen, maxLen) {
+      return val is string && val.size() >= minLen && val.size() <= maxLen;
+    }
+
+    function isBoundedNeedsList(val) {
+      return val is list && val.size() <= 10 && (val.size() == 0 || (val[0] is string && val[0].size() <= 80));
+    }
+
+    // 3. Entity Validation Blueprints
+    function isValidAdmin(data) {
+      return data.keys().hasAll(['email', 'role', 'createdAt']) &&
+        data.keys().hasOnly(['email', 'role', 'createdAt']) &&
+        isEmailString(data.email) &&
+        data.role == 'admin' &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidScholar(data) {
+      return data.keys().hasAll([
+          'caseCode', 'firstName', 'age', 'gradeLevel', 'category',
+          'district', 'termLabel', 'tuitionGoal', 'raisedAmount',
+          'summary', 'needs', 'status', 'urgency', 'createdBy',
+          'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'caseCode', 'firstName', 'age', 'gradeLevel', 'category',
+          'district', 'termLabel', 'tuitionGoal', 'raisedAmount',
+          'summary', 'needs', 'status', 'urgency', 'createdBy',
+          'createdAt', 'updatedAt'
+        ]) &&
+        isBoundedString(data.caseCode, 4, 24) && data.caseCode.matches('^VF-[A-Z0-9-]+$') &&
+        isBoundedString(data.firstName, 1, 40) &&
+        data.age is number && data.age >= 3 && data.age <= 24 &&
+        isBoundedString(data.gradeLevel, 2, 40) &&
+        data.category in ['Primary School', 'Secondary School', 'Vocational', 'Supplies & Care'] &&
+        isBoundedString(data.district, 2, 60) &&
+        isBoundedString(data.termLabel, 2, 40) &&
+        data.tuitionGoal is number && data.tuitionGoal > 0 && data.tuitionGoal <= 50000 &&
+        data.raisedAmount is number && data.raisedAmount >= 0 && data.raisedAmount <= 100000 &&
+        isBoundedString(data.summary, 10, 600) &&
+        isBoundedNeedsList(data.needs) &&
+        data.status in ['open', 'partially_funded', 'funded'] &&
+        data.urgency in ['normal', 'priority'] &&
+        isBoundedString(data.createdBy, 1, 128) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidDonation(data) {
+      return data.keys().hasAll([
+          'referenceCode', 'donorUid', 'donorName', 'donorEmail', 'amount',
+          'frequency', 'fund', 'paymentMethod', 'scholarId', 'scholarLabel',
+          'dedicationNote', 'status', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'referenceCode', 'donorUid', 'donorName', 'donorEmail', 'amount',
+          'frequency', 'fund', 'paymentMethod', 'scholarId', 'scholarLabel',
+          'dedicationNote', 'status', 'createdAt', 'updatedAt'
+        ]) &&
+        isBoundedString(data.referenceCode, 6, 32) && data.referenceCode.matches('^VFD-[A-Z0-9-]+$') &&
+        isBoundedString(data.donorUid, 1, 128) &&
+        isBoundedString(data.donorName, 2, 100) &&
+        isEmailString(data.donorEmail) &&
+        data.amount is number && data.amount >= 1 && data.amount <= 100000 &&
+        data.frequency in ['one_time', 'monthly'] &&
+        data.fund in ['scholar_fees', 'orphan_care', 'meals_books', 'emergency_relief'] &&
+        data.paymentMethod in ['bank_transfer', 'mobile_money', 'direct_school_bursar', 'pledge_invoice'] &&
+        isBoundedString(data.scholarId, 0, 128) &&
+        isBoundedString(data.scholarLabel, 0, 80) &&
+        isBoundedString(data.dedicationNote, 0, 400) &&
+        data.status in ['pledged', 'confirmed', 'disbursed'] &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidVolunteer(data) {
+      return data.keys().hasAll([
+          'applicantUid', 'fullName', 'email', 'phone', 'location',
+          'skillsArea', 'availability', 'message', 'status', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'applicantUid', 'fullName', 'email', 'phone', 'location',
+          'skillsArea', 'availability', 'message', 'status', 'createdAt', 'updatedAt'
+        ]) &&
+        isBoundedString(data.applicantUid, 1, 128) &&
+        isBoundedString(data.fullName, 2, 100) &&
+        isEmailString(data.email) &&
+        isBoundedString(data.phone, 6, 30) &&
+        isBoundedString(data.location, 2, 80) &&
+        data.skillsArea in [
+          'Tutoring & Teaching',
+          'Medical & Wellness',
+          'Fundraising & Outreach',
+          'Mentorship & Home Visits',
+          'Logistics & Supplies'
+        ] &&
+        isBoundedString(data.availability, 2, 60) &&
+        isBoundedString(data.message, 0, 600) &&
+        data.status in ['new', 'contacted', 'active', 'archived'] &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidAidRequest(data) {
+      return data.keys().hasAll([
+          'submittedByUid', 'submitterName', 'submitterEmail', 'submitterPhone',
+          'relationship', 'childFirstName', 'childAge', 'gradeLevel', 'schoolName',
+          'district', 'estimatedFee', 'category', 'urgency', 'story',
+          'status', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'submittedByUid', 'submitterName', 'submitterEmail', 'submitterPhone',
+          'relationship', 'childFirstName', 'childAge', 'gradeLevel', 'schoolName',
+          'district', 'estimatedFee', 'category', 'urgency', 'story',
+          'status', 'createdAt', 'updatedAt'
+        ]) &&
+        isBoundedString(data.submittedByUid, 1, 128) &&
+        isBoundedString(data.submitterName, 2, 100) &&
+        isEmailString(data.submitterEmail) &&
+        isBoundedString(data.submitterPhone, 6, 30) &&
+        isBoundedString(data.relationship, 2, 50) &&
+        isBoundedString(data.childFirstName, 1, 50) &&
+        data.childAge is number && data.childAge >= 3 && data.childAge <= 24 &&
+        isBoundedString(data.gradeLevel, 2, 40) &&
+        isBoundedString(data.schoolName, 2, 100) &&
+        isBoundedString(data.district, 2, 60) &&
+        data.estimatedFee is number && data.estimatedFee > 0 && data.estimatedFee <= 50000 &&
+        data.category in ['Primary School', 'Secondary School', 'Vocational', 'Supplies & Care'] &&
+        data.urgency in ['normal', 'priority'] &&
+        isBoundedString(data.story, 15, 1000) &&
+        data.status in ['pending', 'under_review', 'approved', 'declined'] &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidImpactUpdate(data) {
+      return data.keys().hasAll([
+          'title', 'category', 'dateLabel', 'summary', 'status',
+          'createdBy', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'title', 'category', 'dateLabel', 'summary', 'status',
+          'createdBy', 'createdAt', 'updatedAt'
+        ]) &&
+        isBoundedString(data.title, 4, 120) &&
+        data.category in ['School Fees', 'Orphan Care', 'Meals & Books', 'Foundation Report'] &&
+        isBoundedString(data.dateLabel, 3, 40) &&
+        isBoundedString(data.summary, 10, 800) &&
+        data.status in ['published', 'draft'] &&
+        isBoundedString(data.createdBy, 1, 128) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidMetrics(data) {
+      return data.keys().hasAll([
+          'childrenSupported', 'termsFunded', 'monthlyMeals',
+          'activeSchools', 'totalConfirmedUsd', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'childrenSupported', 'termsFunded', 'monthlyMeals',
+          'activeSchools', 'totalConfirmedUsd', 'updatedAt'
+        ]) &&
+        data.childrenSupported is number && data.childrenSupported >= 0 && data.childrenSupported <= 1000000 &&
+        data.termsFunded is number && data.termsFunded >= 0 && data.termsFunded <= 1000000 &&
+        data.monthlyMeals is number && data.monthlyMeals >= 0 && data.monthlyMeals <= 10000000 &&
+        data.activeSchools is number && data.activeSchools >= 0 && data.activeSchools <= 100000 &&
+        data.totalConfirmedUsd is number && data.totalConfirmedUsd >= 0 && data.totalConfirmedUsd <= 100000000 &&
+        data.updatedAt is timestamp;
+    }
+
+    // 4. Collection Rules
+
+    // Admin Allowlist (strictly admin managed)
+    match /admins/{uid} {
+      allow get: if isValidId(uid) && (isAdmin() || (isSignedIn() && request.auth.uid == uid));
+      allow list: if isAdmin();
+      allow create: if isAdmin() && isValidId(uid) && isValidAdmin(incoming()) && incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if isAdmin() && isValidId(uid);
+    }
+
+    // Public Non-PII Scholars Directory
+    match /scholars/{scholarId} {
+      allow get: if isValidId(scholarId) && (isAdmin() || existing().status in ['open', 'partially_funded', 'funded']);
+      allow list: if isAdmin() || resource.data.status in ['open', 'partially_funded', 'funded'];
+      allow create: if isAdmin() && isValidId(scholarId) && isValidScholar(incoming()) &&
+        incoming().createdBy == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isValidScholar(incoming()) && isValidId(scholarId) && isAdmin() &&
+        incoming().createdBy == existing().createdBy &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'caseCode', 'firstName', 'age', 'gradeLevel', 'category',
+          'district', 'termLabel', 'tuitionGoal', 'raisedAmount',
+          'summary', 'needs', 'status', 'urgency', 'updatedAt'
+        ]);
+      allow delete: if isAdmin() && isValidId(scholarId);
+    }
+
+    // Private Donor Pledges & Gifts (PII Isolated)
+    match /donations/{donationId} {
+      allow get: if isValidId(donationId) && (isAdmin() || (isSignedIn() && existing().donorUid == request.auth.uid));
+      allow list: if isAdmin() || (isSignedIn() && resource.data.donorUid == request.auth.uid);
+      allow create: if isVerifiedUser() && isValidId(donationId) && isValidDonation(incoming()) &&
+        incoming().donorUid == request.auth.uid &&
+        incoming().status == 'pledged' &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        (incoming().scholarId == '' || exists(/databases/$(database)/documents/scholars/$(incoming().scholarId)));
+      allow update: if isValidDonation(incoming()) && isValidId(donationId) && isAdmin() &&
+        incoming().donorUid == existing().donorUid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']);
+      allow delete: if isAdmin() && isValidId(donationId);
+    }
+
+    // Private Volunteer Sign-Ups (PII Isolated)
+    match /volunteers/{volunteerId} {
+      allow get: if isValidId(volunteerId) && (isAdmin() || (isSignedIn() && existing().applicantUid == request.auth.uid));
+      allow list: if isAdmin() || (isSignedIn() && resource.data.applicantUid == request.auth.uid);
+      allow create: if isVerifiedUser() && isValidId(volunteerId) && isValidVolunteer(incoming()) &&
+        incoming().applicantUid == request.auth.uid &&
+        incoming().status == 'new' &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isValidVolunteer(incoming()) && isValidId(volunteerId) && isAdmin() &&
+        incoming().applicantUid == existing().applicantUid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']);
+      allow delete: if isAdmin() && isValidId(volunteerId);
+    }
+
+    // Private Child Support & School-Fee Referrals (PII Isolated)
+    match /aidRequests/{requestId} {
+      allow get: if isValidId(requestId) && (isAdmin() || (isSignedIn() && existing().submittedByUid == request.auth.uid));
+      allow list: if isAdmin() || (isSignedIn() && resource.data.submittedByUid == request.auth.uid);
+      allow create: if isVerifiedUser() && isValidId(requestId) && isValidAidRequest(incoming()) &&
+        incoming().submittedByUid == request.auth.uid &&
+        incoming().status == 'pending' &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isValidAidRequest(incoming()) && isValidId(requestId) && isAdmin() &&
+        incoming().submittedByUid == existing().submittedByUid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']);
+      allow delete: if isAdmin() && isValidId(requestId);
+    }
+
+    // Public Published Impact Dispatches
+    match /impactUpdates/{updateId} {
+      allow get: if isValidId(updateId) && (isAdmin() || existing().status == 'published');
+      allow list: if isAdmin() || resource.data.status == 'published';
+      allow create: if isAdmin() && isValidId(updateId) && isValidImpactUpdate(incoming()) &&
+        incoming().createdBy == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isValidImpactUpdate(incoming()) && isValidId(updateId) && isAdmin() &&
+        incoming().createdBy == existing().createdBy &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'title', 'category', 'dateLabel', 'summary', 'status', 'updatedAt'
+        ]);
+      allow delete: if isAdmin() && isValidId(updateId);
+    }
+
+    function isValidMobileMoneyConfig(data) {
+      return data.keys().hasAll(['enabled', 'accounts', 'defaultNote', 'updatedAt']) &&
+        data.keys().hasOnly(['enabled', 'accounts', 'defaultNote', 'updatedAt']) &&
+        data.enabled is bool &&
+        data.accounts is list && data.accounts.size() <= 8 &&
+        (data.accounts.size() == 0 || (
+          data.accounts[0] is map &&
+          data.accounts[0].keys().hasAll(['id', 'network', 'number', 'accountName', 'country']) &&
+          data.accounts[0].keys().hasOnly(['id', 'network', 'number', 'accountName', 'country']) &&
+          isBoundedString(data.accounts[0].network, 2, 40) &&
+          isBoundedString(data.accounts[0].number, 4, 40) &&
+          isBoundedString(data.accounts[0].accountName, 2, 80)
+        )) &&
+        isBoundedString(data.defaultNote, 0, 400) &&
+        data.updatedAt is timestamp;
+    }
+
+    // Aggregate Public Foundation Metrics (1 document read on landing)
+    match /foundationConfig/metrics {
+      allow get: if true;
+      allow list: if false;
+      allow create: if isAdmin() && isValidMetrics(incoming()) && incoming().updatedAt == request.time;
+      allow update: if isValidMetrics(incoming()) && isAdmin() &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'childrenSupported', 'termsFunded', 'monthlyMeals',
+          'activeSchools', 'totalConfirmedUsd', 'updatedAt'
+        ]);
+      allow delete: if false;
+    }
+
+    // Public Direct Mobile Money Receiving Config (Admin-managed)
+    match /foundationConfig/mobileMoney {
+      allow get: if true;
+      allow list: if false;
+      allow create: if isAdmin() && isValidMobileMoneyConfig(incoming()) && incoming().updatedAt == request.time;
+      allow update: if isValidMobileMoneyConfig(incoming()) && isAdmin() &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'enabled', 'accounts', 'defaultNote', 'updatedAt'
+        ]);
+      allow delete: if false;
+    }
+  }
+}

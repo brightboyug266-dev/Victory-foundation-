@@ -1,0 +1,6 @@
+{
+  "name": "Victory Foundation",
+  "description": "Supporting orphaned and vulnerable children through school-fee sponsorships, daily nutrition, learning supplies, and community care.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

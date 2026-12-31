@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <rect width="512" height="512" rx="96" fill="#14532D" />
+  <rect x="36" y="36" width="440" height="440" rx="70" fill="none" stroke="#F8F7F4" stroke-opacity="0.22" stroke-width="6" />
+  <text x="256" y="314" text-anchor="middle" font-family="Georgia, Cambria, serif" font-size="228" font-weight="600" letter-spacing="-8" fill="#F8F7F4">VF</text>
+  <rect x="176" y="352" width="160" height="10" rx="5" fill="#D4AF6A" />
+</svg>
